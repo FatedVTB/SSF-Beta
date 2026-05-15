@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useGame } from "@/lib/store";
-import { RANK_COLOR, getMemoryEffect, type MemoryType } from "@/lib/memories";
+import { RANK_COLOR, getMemoryEffect, type MemoryType, type MemoryRank } from "@/lib/memories";
 import { useState } from "react";
 import { BottomNav } from "@/components/BottomNav";
 
@@ -69,7 +69,10 @@ function MemoriesPage() {
                 <div className="flex items-baseline justify-between mb-1">
                   <div className="flex items-center gap-2">
                     <span className="text-base">{TYPE_ICON[m.type]}</span>
-                    <p className={`font-display ${RANK_COLOR[m.rank]}`}>{m.name}</p>
+                    <div>
+                      <p className={`font-display ${RANK_COLOR[m.rank as MemoryRank]}`}>{m.name}</p>
+                      <p className={`text-[10px] tracking-widest ${RANK_COLOR[m.rank as MemoryRank]}`}>{m.rank} · Tier {m.tier}</p>
+                    </div>
                   </div>
                   <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{m.type}</span>
                 </div>

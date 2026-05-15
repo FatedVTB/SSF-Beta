@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SoulRouteImport } from './routes/soul'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as NightmarehubRouteImport } from './routes/nightmarehub'
 import { Route as NightmareRouteImport } from './routes/nightmare'
 import { Route as MemoriesRouteImport } from './routes/memories'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as ExpeditionRouteImport } from './routes/expedition'
 import { Route as DreamrealmRouteImport } from './routes/dreamrealm'
 import { Route as CohortsRouteImport } from './routes/cohorts'
 import { Route as IndexRouteImport } from './routes/index'
@@ -26,6 +28,11 @@ const SoulRoute = SoulRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NightmarehubRoute = NightmarehubRouteImport.update({
+  id: '/nightmarehub',
+  path: '/nightmarehub',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NightmareRoute = NightmareRouteImport.update({
@@ -41,6 +48,11 @@ const MemoriesRoute = MemoriesRouteImport.update({
 const LeaderboardRoute = LeaderboardRouteImport.update({
   id: '/leaderboard',
   path: '/leaderboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExpeditionRoute = ExpeditionRouteImport.update({
+  id: '/expedition',
+  path: '/expedition',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DreamrealmRoute = DreamrealmRouteImport.update({
@@ -63,9 +75,11 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cohorts': typeof CohortsRoute
   '/dreamrealm': typeof DreamrealmRoute
+  '/expedition': typeof ExpeditionRoute
   '/leaderboard': typeof LeaderboardRoute
   '/memories': typeof MemoriesRoute
   '/nightmare': typeof NightmareRoute
+  '/nightmarehub': typeof NightmarehubRoute
   '/onboarding': typeof OnboardingRoute
   '/soul': typeof SoulRoute
 }
@@ -73,9 +87,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cohorts': typeof CohortsRoute
   '/dreamrealm': typeof DreamrealmRoute
+  '/expedition': typeof ExpeditionRoute
   '/leaderboard': typeof LeaderboardRoute
   '/memories': typeof MemoriesRoute
   '/nightmare': typeof NightmareRoute
+  '/nightmarehub': typeof NightmarehubRoute
   '/onboarding': typeof OnboardingRoute
   '/soul': typeof SoulRoute
 }
@@ -84,9 +100,11 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cohorts': typeof CohortsRoute
   '/dreamrealm': typeof DreamrealmRoute
+  '/expedition': typeof ExpeditionRoute
   '/leaderboard': typeof LeaderboardRoute
   '/memories': typeof MemoriesRoute
   '/nightmare': typeof NightmareRoute
+  '/nightmarehub': typeof NightmarehubRoute
   '/onboarding': typeof OnboardingRoute
   '/soul': typeof SoulRoute
 }
@@ -96,9 +114,11 @@ export interface FileRouteTypes {
     | '/'
     | '/cohorts'
     | '/dreamrealm'
+    | '/expedition'
     | '/leaderboard'
     | '/memories'
     | '/nightmare'
+    | '/nightmarehub'
     | '/onboarding'
     | '/soul'
   fileRoutesByTo: FileRoutesByTo
@@ -106,9 +126,11 @@ export interface FileRouteTypes {
     | '/'
     | '/cohorts'
     | '/dreamrealm'
+    | '/expedition'
     | '/leaderboard'
     | '/memories'
     | '/nightmare'
+    | '/nightmarehub'
     | '/onboarding'
     | '/soul'
   id:
@@ -116,9 +138,11 @@ export interface FileRouteTypes {
     | '/'
     | '/cohorts'
     | '/dreamrealm'
+    | '/expedition'
     | '/leaderboard'
     | '/memories'
     | '/nightmare'
+    | '/nightmarehub'
     | '/onboarding'
     | '/soul'
   fileRoutesById: FileRoutesById
@@ -127,9 +151,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CohortsRoute: typeof CohortsRoute
   DreamrealmRoute: typeof DreamrealmRoute
+  ExpeditionRoute: typeof ExpeditionRoute
   LeaderboardRoute: typeof LeaderboardRoute
   MemoriesRoute: typeof MemoriesRoute
   NightmareRoute: typeof NightmareRoute
+  NightmarehubRoute: typeof NightmarehubRoute
   OnboardingRoute: typeof OnboardingRoute
   SoulRoute: typeof SoulRoute
 }
@@ -148,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nightmarehub': {
+      id: '/nightmarehub'
+      path: '/nightmarehub'
+      fullPath: '/nightmarehub'
+      preLoaderRoute: typeof NightmarehubRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nightmare': {
@@ -169,6 +202,13 @@ declare module '@tanstack/react-router' {
       path: '/leaderboard'
       fullPath: '/leaderboard'
       preLoaderRoute: typeof LeaderboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/expedition': {
+      id: '/expedition'
+      path: '/expedition'
+      fullPath: '/expedition'
+      preLoaderRoute: typeof ExpeditionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dreamrealm': {
@@ -199,9 +239,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CohortsRoute: CohortsRoute,
   DreamrealmRoute: DreamrealmRoute,
+  ExpeditionRoute: ExpeditionRoute,
   LeaderboardRoute: LeaderboardRoute,
   MemoriesRoute: MemoriesRoute,
   NightmareRoute: NightmareRoute,
+  NightmarehubRoute: NightmarehubRoute,
   OnboardingRoute: OnboardingRoute,
   SoulRoute: SoulRoute,
 }

@@ -8,26 +8,84 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 ];
 
 export const EXERCISES: Record<MuscleGroup, string[]> = {
-  Chest:     ["Bench Press", "Incline Dumbbell Press", "Cable Fly", "Push Up", "Chest Press Machine"],
-  Back:      ["Lat Pulldown", "Barbell Row", "Seated Cable Row", "Pull Up", "Deadlift"],
-  Shoulders: ["Overhead Press", "Lateral Raise", "Cable Lateral", "Rear Delt Fly", "Arnold Press"],
-  Biceps:    ["Barbell Curl", "Dumbbell Curl", "Cable Curl", "Hammer Curl", "Preacher Curl"],
-  Triceps:   ["Tricep Pushdown", "Skullcrusher", "Overhead Extension", "Dips", "Cable Kickback"],
-  Legs:      ["Squat", "Leg Press", "Romanian Deadlift", "Leg Extension", "Leg Curl"],
-<<<<<<< HEAD
-  Core:      ["Hanging Leg Raise", "Cable Crunch", "Plank", "Ab Wheel", "Russian Twist"],
+  Chest: [
+    "Bench Press", "Incline Bench Press", "Decline Bench Press",
+    "Dumbbell Bench Press", "Incline Dumbbell Press",
+    "Cable Fly", "Dumbbell Fly", "Low Cable Fly", "Pec Deck",
+    "Push Up", "Chest Press Machine",
+  ],
+  Back: [
+    "Lat Pulldown", "Barbell Row", "Seated Cable Row", "Pull Up", "Deadlift",
+    "Single Arm Dumbbell Row", "Single Arm Cable Row",
+    "T-Bar Row", "Chest Supported Row", "Cable Pullover",
+    "Face Pull", "Rack Pull",
+  ],
+  Shoulders: [
+    "Overhead Press", "Dumbbell Overhead Press",
+    "Single Arm Overhead Press",
+    "Lateral Raise", "Single Arm Lateral Raise", "Single Arm Cable Lateral",
+    "Cable Lateral", "Rear Delt Fly", "Arnold Press",
+    "Machine Shoulder Press", "Upright Row",
+  ],
+  Biceps: [
+    "Barbell Curl", "EZ Bar Curl",
+    "Dumbbell Curl", "Single Arm Dumbbell Curl",
+    "Cable Curl", "Single Arm Cable Curl",
+    "Hammer Curl", "Preacher Curl",
+    "Incline Dumbbell Curl", "Concentration Curl",
+  ],
+  Triceps: [
+    "Tricep Pushdown", "Rope Pushdown", "Single Arm Pushdown",
+    "Skullcrusher", "Close Grip Bench Press",
+    "Overhead Extension", "Single Arm Overhead Extension",
+    "Dips", "Cable Kickback",
+  ],
+  Legs: [
+    "Squat", "Hack Squat", "Goblet Squat",
+    "Leg Press", "Single Leg Press",
+    "Romanian Deadlift", "Single Leg Romanian Deadlift",
+    "Leg Extension", "Leg Curl", "Single Leg Curl",
+    "Bulgarian Split Squat", "Lunges",
+    "Hip Thrust", "Calf Raise",
+  ],
+  Core: [
+    "Hanging Leg Raise", "Cable Crunch", "Plank",
+    "Ab Wheel", "Russian Twist",
+    "Decline Sit Up", "Dragon Flag",
+    "Pallof Press", "Dead Bug", "Hollow Body Hold",
+  ],
 };
+
+// Exercises that work one limb at a time — weight is halved for scoring
+// (bilateral equivalent = weight × 2)
+export const UNILATERAL_EXERCISES = new Set<string>([
+  "Single Arm Dumbbell Row", "Single Arm Cable Row",
+  "Single Arm Overhead Press", "Single Arm Lateral Raise", "Single Arm Cable Lateral",
+  "Single Arm Dumbbell Curl", "Single Arm Cable Curl", "Concentration Curl",
+  "Single Arm Pushdown", "Single Arm Overhead Extension",
+  "Single Leg Press", "Single Leg Romanian Deadlift", "Single Leg Curl",
+  "Bulgarian Split Squat", "Lunges",
+]);
 
 export const BODYWEIGHT_EXERCISES = new Set<string>([
   "Push Up", "Pull Up", "Dips", "Plank",
   "Squat", "Hanging Leg Raise", "Ab Wheel", "Russian Twist",
+  "Dragon Flag", "Dead Bug", "Hollow Body Hold", "Decline Sit Up",
+  "Bulgarian Split Squat", "Lunges",
 ]);
 
-=======
-  Core:      ["Hanging Leg Raise", "Cable Crunch", "Plank (kg)", "Ab Wheel", "Russian Twist"],
+// How many kg above baseline = 1 shard tier, scaled to each muscle's natural strength range.
+// Unilateral exercises use half this value automatically.
+export const MUSCLE_KG_PER_TIER: Record<MuscleGroup, number> = {
+  Chest:     10,
+  Back:      15,
+  Shoulders:  8,
+  Biceps:     5,
+  Triceps:    6,
+  Legs:      20,
+  Core:       5,
 };
 
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 export type Rank =
   | "Sleeper" | "Dormant" | "Awakened" | "Ascended"
   | "Transcended" | "Supreme" | "Sacred" | "Divine";
@@ -39,12 +97,12 @@ export const RANKS: Rank[] = [
 
 // Minimum workout visits to unlock nightmare N (1-based index).
 // Index 0 unused; nightmare 1 (first) always available.
-export const NIGHTMARE_UNLOCK_AT: number[] = [0, 0, 50, 150, 300, 500, 750, 1000];
+export const NIGHTMARE_UNLOCK_AT: number[] = [0, 0, 25, 75, 150, 250, 475, 1000];
 
 export function computeRank(nightmaresPassed: number, workoutCount: number): Rank {
   if (nightmaresPassed === 0) return "Sleeper";
-  if (nightmaresPassed === 1 && workoutCount < 10) return "Dormant";
-  if (nightmaresPassed === 1) return "Awakened"; // auto after 10 visits
+  if (nightmaresPassed === 1 && workoutCount < 5) return "Dormant";
+  if (nightmaresPassed === 1) return "Awakened"; // auto after 5 visits
   const tiers: Rank[] = ["Ascended", "Transcended", "Supreme", "Sacred", "Divine"];
   return tiers[Math.min(nightmaresPassed - 2, tiers.length - 1)];
 }
@@ -93,6 +151,39 @@ export type Aspect = {
   exercise: string;
   bonusKind: "pct" | "perRep" | "special";
   bonusValue: number;
+  muscle?: MuscleGroup; // added in v3
+};
+
+// Derive exercise → muscle lookup from EXERCISES at runtime
+export const EXERCISE_MUSCLE: Record<string, MuscleGroup> = Object.fromEntries(
+  MUSCLE_GROUPS.flatMap(m => EXERCISES[m].map(ex => [ex, m] as [string, MuscleGroup]))
+);
+
+// Which muscle groups are "related" for aspect secondary bonus expansion
+const MUSCLE_RELATED: Record<MuscleGroup, MuscleGroup[]> = {
+  Chest:     ["Shoulders", "Triceps"],
+  Back:      ["Biceps"],
+  Shoulders: ["Chest", "Triceps"],
+  Biceps:    ["Back"],
+  Triceps:   ["Chest", "Shoulders"],
+  Legs:      [],
+  Core:      [],
+};
+
+const MUSCLE_CATEGORY_LABEL: Record<MuscleGroup, string> = {
+  Chest: "pressing", Back: "pulling", Shoulders: "shoulder",
+  Biceps: "biceps", Triceps: "triceps", Legs: "leg", Core: "core",
+};
+
+type SecondaryTier = { samePct: number; relatedPct: number; allPct: number };
+
+const ASPECT_SECONDARY: Record<AspectRank, SecondaryTier> = {
+  Awakened:    { samePct: 0,  relatedPct: 0,  allPct: 0 },
+  Ascended:    { samePct: 5,  relatedPct: 0,  allPct: 0 },
+  Transcended: { samePct: 8,  relatedPct: 3,  allPct: 0 },
+  Supreme:     { samePct: 12, relatedPct: 5,  allPct: 0 },
+  Sacred:      { samePct: 15, relatedPct: 8,  allPct: 0 },
+  Divine:      { samePct: 20, relatedPct: 12, allPct: 2 },
 };
 
 export type FlawEffect = {
@@ -113,12 +204,18 @@ export type MemoryEffect = {
   corePct?: number;
   shoulderPct?: number;
   bicepsPct?: number;
+  chestPct?: number;           // Chest only
+  backPct?: number;            // Back only
+  tricepsPct?: number;         // Triceps only
   prPct?: number;
   prFlatPerRep?: number;
   legFlatPerRep?: number;
   shoulderFlatPerRep?: number;
   flatPerSet?: number;
   nmLossReduction?: number;    // % reduction of NM fail penalty
+  memoryDropChancePct?: number;  // extra % added to PR and expedition drop roll chances
+  bonusWeightMuscle?: MuscleGroup; // muscle group that receives virtual kg bonus
+  bonusWeightKg?: number;          // kg added to effective weight for that muscle in calcShards
 };
 
 export type TrueNameEffect = {
@@ -148,15 +245,18 @@ export type BonusCtx = {
   nmExtraPct: number;
   nmExtraFlat: number;
   nmThreshold: number;
-  guaranteedMemory: boolean;
+  guaranteedMemoryCount: number;
   memoryRankBoost: boolean;
+  memoryDropChancePct: number;
+  bonusWeightByMuscle: Partial<Record<MuscleGroup, number>>;
 };
 
 export const EMPTY_BONUS_CTX: BonusCtx = {
   allPct: 0, musclePct: {}, prPct: 0, prFlatPerRep: 0,
   legFlatPerRep: 0, shoulderFlatPerRep: 0, flatPerSet: 0,
   nmLossReduction: 0, nmExtraPct: 0, nmExtraFlat: 0,
-  nmThreshold: 0.20, guaranteedMemory: false, memoryRankBoost: false,
+  nmThreshold: 0.20, guaranteedMemoryCount: 0, memoryRankBoost: false,
+  memoryDropChancePct: 0, bonusWeightByMuscle: {},
 };
 
 const PRESS_MUSCLES: MuscleGroup[] = ["Chest", "Shoulders", "Triceps"];
@@ -169,7 +269,7 @@ export function computeBonuses(
   memoryEffects: MemoryEffect[],
   strongestMuscle: MuscleGroup | null,
 ): BonusCtx {
-  const ctx: BonusCtx = { ...EMPTY_BONUS_CTX, musclePct: {} };
+  const ctx: BonusCtx = { ...EMPTY_BONUS_CTX, musclePct: {}, bonusWeightByMuscle: {} };
 
   if (flaw) {
     const e = flaw.effect;
@@ -196,7 +296,7 @@ export function computeBonuses(
       ctx.musclePct[strongestMuscle] = (ctx.musclePct[strongestMuscle] ?? 0) + e.strongestMusclePct;
     }
     if (e.nmThresholdReduction) ctx.nmThreshold = 0.17;
-    if (e.guaranteedMemory)     ctx.guaranteedMemory = true;
+    if (e.guaranteedMemory)     ctx.guaranteedMemoryCount++;
     if (e.memoryRankBoost)      ctx.memoryRankBoost  = true;
   }
 
@@ -221,6 +321,14 @@ export function computeBonuses(
     if (me.corePct)     ctx.musclePct["Core"]      = (ctx.musclePct["Core"]      ?? 0) + me.corePct;
     if (me.shoulderPct) ctx.musclePct["Shoulders"] = (ctx.musclePct["Shoulders"] ?? 0) + me.shoulderPct;
     if (me.bicepsPct)   ctx.musclePct["Biceps"]    = (ctx.musclePct["Biceps"]    ?? 0) + me.bicepsPct;
+    if (me.chestPct)    ctx.musclePct["Chest"]     = (ctx.musclePct["Chest"]     ?? 0) + me.chestPct;
+    if (me.backPct)     ctx.musclePct["Back"]      = (ctx.musclePct["Back"]      ?? 0) + me.backPct;
+    if (me.tricepsPct)  ctx.musclePct["Triceps"]   = (ctx.musclePct["Triceps"]   ?? 0) + me.tricepsPct;
+    if (me.memoryDropChancePct) ctx.memoryDropChancePct += me.memoryDropChancePct;
+    if (me.bonusWeightMuscle && me.bonusWeightKg) {
+      ctx.bonusWeightByMuscle[me.bonusWeightMuscle] =
+        (ctx.bonusWeightByMuscle[me.bonusWeightMuscle] ?? 0) + me.bonusWeightKg;
+    }
   }
 
   return ctx;
@@ -266,27 +374,36 @@ export const EXERCISE_ASPECTS: Record<string, AspectTemplate> = {
   "Leg Curl":               { name: "Hamstring Hunter",    kind: "pct",    baseBonus: 10, flavor: "Leg curls hunt from ambush." },
   "Hanging Leg Raise":      { name: "Pendulum Will",       kind: "pct",    baseBonus: 10, flavor: "Hanging leg raises swing as pendulum will." },
   "Cable Crunch":           { name: "Iron Sanctum",        kind: "pct",    baseBonus: 12, flavor: "Cable crunches enshrine an iron sanctum." },
-<<<<<<< HEAD
   "Plank":                  { name: "Stone Diaphragm",     kind: "special",baseBonus: 25, flavor: "Loaded planks reduce failed-Nightmare shard loss by {bonus}%." },
-=======
-  "Plank (kg)":             { name: "Stone Diaphragm",     kind: "special",baseBonus: 25, flavor: "Loaded planks reduce failed-Nightmare shard loss by {bonus}%." },
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
   "Ab Wheel":               { name: "Wheelturner",         kind: "pct",    baseBonus: 10, flavor: "Ab wheel turns the wheel of the world." },
   "Russian Twist":          { name: "Twin Edge",           kind: "pct",    baseBonus: 9,  flavor: "Russian twists cut on both sides." },
 };
 
-function buildAspectDescription(t: AspectTemplate, rank: AspectRank): string {
+function buildAspectDescription(t: AspectTemplate, rank: AspectRank, muscle?: MuscleGroup): string {
   const mult = ASPECT_RANK_MULT[rank];
+  let desc: string;
   if (t.kind === "pct") {
     const pct = Math.round(t.baseBonus * mult);
-    return `${t.flavor} +${pct}% shards.`;
-  }
-  if (t.kind === "perRep") {
+    desc = `${t.flavor} +${pct}% shards.`;
+  } else if (t.kind === "perRep") {
     const n = +(t.baseBonus * mult).toFixed(1);
-    return `${t.flavor} +${n} shard${n === 1 ? "" : "s"} per rep.`;
+    desc = `${t.flavor} +${n} shard${n === 1 ? "" : "s"} per rep.`;
+  } else {
+    const bonus = Math.round(t.baseBonus * mult);
+    desc = t.flavor.replace("{bonus}", String(bonus));
   }
-  const bonus = Math.round(t.baseBonus * mult);
-  return t.flavor.replace("{bonus}", String(bonus));
+  if (muscle) {
+    const sec = ASPECT_SECONDARY[rank];
+    const related = MUSCLE_RELATED[muscle];
+    const cat = MUSCLE_CATEGORY_LABEL[muscle];
+    if (sec.samePct > 0)
+      desc += ` +${sec.samePct}% all ${cat} exercises.`;
+    if (sec.relatedPct > 0 && related.length > 0)
+      desc += ` +${sec.relatedPct}% ${related.map(m => MUSCLE_CATEGORY_LABEL[m]).join(" & ")} exercises.`;
+    if (sec.allPct > 0)
+      desc += ` +${sec.allPct}% all exercises.`;
+  }
+  return desc;
 }
 
 const FLAW_POOL: Record<MuscleGroup, Flaw[]> = {
@@ -329,7 +446,7 @@ const FLAW_POOL: Record<MuscleGroup, Flaw[]> = {
 
 export const TRUE_NAMES: TrueName[] = [
   { name: "Voidwalker",    description: "+10% shards on every expedition.",                      effect: { allPct: 10 } },
-  { name: "Shadowbreaker", description: "+1 guaranteed Memory drop per expedition.",              effect: { guaranteedMemory: true } },
+  { name: "Shadowbreaker", description: "Doubles memory drop chances (PR: 60%, Expedition: 30%). Each additional doubling source adds +10% instead.",              effect: { guaranteedMemory: true } },
   { name: "Soulreaper",    description: "+15% shards on PR sets.",                               effect: { prPct: 15 } },
   { name: "Duskfang",      description: "Failed Nightmares cost 50% fewer shards.",              effect: { nmLossReduction: 50 } },
   { name: "Ironveil",      description: "+5% shards across all core tiers.",                      effect: { allPct: 5 } },
@@ -377,9 +494,10 @@ export function judgeFirstNightmare(sets: SetLog[], aspirantName?: string): {
 
   const aspect: Aspect = {
     name: tpl.name,
-    description: buildAspectDescription(tpl, rank),
+    description: buildAspectDescription(tpl, rank, best.muscle),
     rank,
     exercise: best.exercise,
+    muscle: best.muscle,
     bonusKind: tpl.kind as Aspect["bonusKind"],
     bonusValue: Number(bonusValue),
   };
@@ -396,20 +514,30 @@ export function judgeFirstNightmare(sets: SetLog[], aspirantName?: string): {
   return { aspect, flaw, trueName };
 }
 
-// Migrate old Aspect (no exercise/bonusKind fields) loaded from localStorage
+// Migrate old Aspect (no exercise/bonusKind/muscle fields) loaded from localStorage
 export function migrateAspect(a: Aspect): Aspect {
-  if (a.exercise && a.bonusKind) return a;
+  if (a.exercise && a.bonusKind) {
+    const muscle = a.muscle ?? EXERCISE_MUSCLE[a.exercise];
+    if (a.muscle) return a;
+    // Refresh description to include secondary bonus text
+    const tpl = EXERCISE_ASPECTS[a.exercise];
+    const desc = tpl ? buildAspectDescription(tpl, a.rank, muscle) : a.description;
+    return { ...a, muscle, description: desc };
+  }
   const entry = Object.entries(EXERCISE_ASPECTS).find(([, t]) => t.name === a.name);
   if (!entry) return { ...a, exercise: "", bonusKind: "pct", bonusValue: 0 };
   const [exercise, t] = entry;
   const mult = ASPECT_RANK_MULT[a.rank] ?? 1;
+  const muscle = EXERCISE_MUSCLE[exercise];
   return {
     ...a,
     exercise,
+    muscle,
     bonusKind: t.kind as Aspect["bonusKind"],
     bonusValue: t.kind === "pct"
       ? Math.round(t.baseBonus * mult)
       : +(t.baseBonus * mult).toFixed(1),
+    description: buildAspectDescription(t, a.rank, muscle),
   };
 }
 
@@ -427,6 +555,34 @@ export function migrateTrueName(t: TrueName): TrueName {
   return found ?? { ...t, effect: {} };
 }
 
+// Map from nightmaresPassed count to the corresponding AspectRank
+const NM_TO_ASPECT_RANK: Record<number, AspectRank> = {
+  1: "Awakened", 2: "Ascended", 3: "Transcended", 4: "Supreme", 5: "Sacred",
+};
+
+// Upgrade an aspect's rank (and bonusValue + description) when the player passes a nightmare.
+// Only upgrades if the computed rank is strictly higher than the current rank.
+export function upgradeAspect(aspect: Aspect, nightmaresPassed: number): Aspect {
+  const newRank: AspectRank = NM_TO_ASPECT_RANK[nightmaresPassed] ?? "Divine";
+  const newIdx = ASPECT_RANKS.indexOf(newRank);
+  const curIdx = ASPECT_RANKS.indexOf(aspect.rank);
+  if (newIdx <= curIdx) return aspect; // already at or above this rank
+  const muscle = aspect.muscle ?? EXERCISE_MUSCLE[aspect.exercise];
+  const tpl = EXERCISE_ASPECTS[aspect.exercise];
+  if (!tpl) return { ...aspect, rank: newRank, muscle };
+  const mult = ASPECT_RANK_MULT[newRank];
+  const bonusValue = tpl.kind === "pct"
+    ? Math.round(tpl.baseBonus * mult)
+    : +(tpl.baseBonus * mult).toFixed(1);
+  return {
+    ...aspect,
+    rank: newRank,
+    muscle,
+    bonusValue,
+    description: buildAspectDescription(tpl, newRank, muscle),
+  };
+}
+
 export function calcShards(
   set: SetLog,
   baseline: number,
@@ -435,7 +591,15 @@ export function calcShards(
   aspect: Aspect | null,
   isPR: boolean,
 ): number {
-  const tier = Math.max(0, Math.floor((set.weight - baseline) / 10));
+  const bonusKgPerRep = ctx.bonusWeightByMuscle[set.muscle] ?? 0;
+  const kgPerTier = MUSCLE_KG_PER_TIER[set.muscle] * (UNILATERAL_EXERCISES.has(set.exercise) ? 0.5 : 1);
+  const halfTier = kgPerTier / 2;
+
+  // Underweight zones: more than half-tier below baseline = 0 shards; within half-tier = 0.5/rep flat
+  if (set.weight < baseline - halfTier) return 0;
+  if (set.weight < baseline) return Math.floor(0.5 * set.reps);
+
+  const tier = Math.max(0, Math.floor((set.weight - baseline) / kgPerTier));
   const perRep = 1 + tier;
   const base = set.reps * perRep * coreMultiplier;
 
@@ -444,6 +608,16 @@ export function calcShards(
   if (isPR) pctBonus += ctx.prPct;
   if (aspect?.bonusKind === "pct" && set.exercise === aspect.exercise) {
     pctBonus += aspect.bonusValue;
+  }
+  // Secondary aspect bonuses (Ascended+): expand to same muscle group and related groups
+  if (aspect?.muscle) {
+    const sec = ASPECT_SECONDARY[aspect.rank];
+    if (sec.samePct > 0 && set.muscle === aspect.muscle)
+      pctBonus += sec.samePct;
+    if (sec.relatedPct > 0 && MUSCLE_RELATED[aspect.muscle].includes(set.muscle))
+      pctBonus += sec.relatedPct;
+    if (sec.allPct > 0)
+      pctBonus += sec.allPct;
   }
 
   const afterPct = base * (1 + pctBonus / 100);
@@ -457,7 +631,7 @@ export function calcShards(
     flatPerRep += aspect.bonusValue;
   }
 
-  return Math.floor(afterPct + flatPerRep * set.reps + ctx.flatPerSet);
+  return Math.floor(afterPct + flatPerRep * set.reps + ctx.flatPerSet + bonusKgPerRep * set.reps);
 }
 
 // Compute the NM fail penalty (shards to deduct) including flaw/trueName modifiers

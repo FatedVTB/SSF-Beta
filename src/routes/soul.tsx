@@ -1,50 +1,39 @@
-<<<<<<< HEAD
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { CSSProperties } from "react";
 import { useGame } from "@/lib/store";
 import { currentCoreInfo, currentMultiplier, computeRank } from "@/lib/game";
 import { BottomNav } from "@/components/BottomNav";
+import { getMemoryEffect } from "@/lib/memories";
 import type { Memory, MemoryType, MemoryRank } from "@/lib/memories";
-=======
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useGame } from "@/lib/store";
-import { currentCoreInfo, computeRank, CORES, NIGHTMARE_UNLOCK_AT } from "@/lib/game";
-import { BottomNav } from "@/components/BottomNav";
-import { RANK_COLOR, type MemoryType } from "@/lib/memories";
-import { useState } from "react";
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 
 export const Route = createFileRoute("/soul")({
   component: SoulPage,
   head: () => ({ meta: [{ title: "Soul Record — Shadow Slave" }] }),
 });
 
-<<<<<<< HEAD
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const TYPE_ICON: Record<MemoryType, string> = {
   Weapon: "⚔", Armour: "🛡", Charm: "✧", Tool: "⛓",
 };
 
-const RANK_TIER: Record<MemoryRank, string> = {
-  Lesser: "I", Common: "II", Greater: "III", Grand: "IV", Legendary: "V",
-};
-
 const RANK_GLOW: Record<MemoryRank, string> = {
-  Lesser:    "rgba(138,134,128,0.5)",
-  Common:    "rgba(232,228,217,0.5)",
-  Greater:   "rgba(166,125,212,0.7)",
-  Grand:     "rgba(201,168,76,0.85)",
-  Legendary: "rgba(255,200,80,1.0)",
+  Awakened:    "rgba(138,134,128,0.5)",
+  Ascended:    "rgba(232,228,217,0.5)",
+  Transcended: "rgba(166,125,212,0.7)",
+  Supreme:     "rgba(201,168,76,0.85)",
+  Sacred:      "rgba(220,100,50,0.85)",
+  Divine:      "rgba(255,200,80,1.0)",
 };
 
 const RANK_BORDER: Record<MemoryRank, string> = {
-  Lesser:    "rgba(138,134,128,0.4)",
-  Common:    "rgba(232,228,217,0.4)",
-  Greater:   "rgba(166,125,212,0.55)",
-  Grand:     "rgba(201,168,76,0.7)",
-  Legendary: "rgba(255,200,80,0.9)",
+  Awakened:    "rgba(138,134,128,0.4)",
+  Ascended:    "rgba(232,228,217,0.4)",
+  Transcended: "rgba(166,125,212,0.55)",
+  Supreme:     "rgba(201,168,76,0.7)",
+  Sacred:      "rgba(220,100,50,0.7)",
+  Divine:      "rgba(255,200,80,0.9)",
 };
 
 // Positions for floating memory orbs (viewport %).
@@ -177,7 +166,7 @@ function SoulEntry({
 
 function SoulPage() {
   const navigate = useNavigate();
-  const { state, reset } = useGame();
+  const { state, reset, equipMemory, unequipMemory } = useGame();
 
   // Which soul-label is expanded (hover on desktop, tap on mobile)
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
@@ -192,34 +181,18 @@ function SoulPage() {
     return (
       <div className="min-h-screen pb-24 flex items-center justify-center">
         <p className="text-muted-foreground text-sm">Begin your journey first.</p>
-=======
-const TYPES: Array<MemoryType | "All"> = ["All", "Weapon", "Armour", "Charm", "Tool"];
-const TYPE_ICON: Record<MemoryType, string> = {
-  Weapon: "🗡️", Armour: "🛡️", Charm: "🪬", Tool: "⛓️",
-};
-
-function SoulPage() {
-  const navigate = useNavigate();
-  const { state, reset } = useGame();
-  const [filter, setFilter] = useState<MemoryType | "All">("All");
-
-  if (!state.profile) {
-    return (
-      <div className="min-h-screen pb-24 max-w-md mx-auto px-5 pt-10">
-        <p className="text-center text-muted-foreground text-sm">Begin your journey first.</p>
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
         <BottomNav />
       </div>
     );
   }
 
-<<<<<<< HEAD
   const core     = currentCoreInfo(state.totalShards);
   const coreName = core.name.replace(" (Max)", "");
   const mult     = currentMultiplier(state.totalShards);
   const rank     = computeRank(state.nightmaresPassed, state.workouts.length);
+
   // Show all memories; if count exceeds the position pool, cycle with a small
-  // offset so duplicate-slot orbs don't sit exactly on top of each other.
+  // offset so duplicate-slot orbs don't sit exactly on top of one another.
   const floaters = state.memories;
 
   // Build handlers for a given label id
@@ -264,11 +237,12 @@ function SoulPage() {
             : isLeftEdge
             ? { left: 0 }
             : { left: "50%", transform: "translateX(-50%)" }),
-          width: "160px",
+          width: "175px",
           zIndex: 6,
-          pointerEvents: "none",
+          pointerEvents: "auto",
           padding: "5px 7px",
           background: "rgba(3,3,5,0.85)",
+          border: "1px solid rgba(201,168,76,0.15)",
         };
 
         return (
@@ -279,7 +253,7 @@ function SoulPage() {
               left: `${pos.x}%`,
               top:  `${pos.y}%`,
               transform: "translate(-50%,-50%)",
-              zIndex: 5,
+              zIndex: isActive ? 50 : 5,
               width: "30px",
               height: "30px",
               borderRadius: "50%",
@@ -298,14 +272,51 @@ function SoulPage() {
           >
             {TYPE_ICON[mem.type]}
 
-            {/* Popup: appears below / above the orb, no box */}
+            {/* Equipped indicator dot */}
+            {state.equippedMemoryIds.includes(mem.id) && (
+              <span style={{
+                position: "absolute",
+                bottom: "-7px",
+                left: "50%",
+                transform: "translateX(-50%)",
+                fontSize: "7px",
+                color: "rgba(201,168,76,0.9)",
+                lineHeight: 1,
+                pointerEvents: "none",
+              }}>✦</span>
+            )}
+
+            {/* Popup: appears below / above the orb */}
             {isActive && (
-              <div style={popupStyle}>
+              <div style={popupStyle} onClick={e => e.stopPropagation()}>
                 <InfoLine field="Memory" value={mem.name} />
+                <InfoLine field="Rank"   value={mem.rank} />
+                <InfoLine field="Tier"   value={`Tier ${mem.tier}`} />
                 <InfoLine field="Type"   value={mem.type} />
-                <InfoLine field="Tier"   value={RANK_TIER[mem.rank]} />
                 <InfoLine field="Effect" value={mem.attribute} />
                 <InfoLine field="Flavor" value={mem.flavor} last />
+                {Object.keys(getMemoryEffect(mem)).length > 0 && (() => {
+                  const equipped = state.equippedMemoryIds.includes(mem.id);
+                  return (
+                    <button
+                      onClick={e => { e.stopPropagation(); equipped ? unequipMemory(mem.id) : equipMemory(mem.id); }}
+                      style={{
+                        marginTop: "6px",
+                        width: "100%",
+                        padding: "4px 0",
+                        fontSize: "9px",
+                        letterSpacing: "0.15em",
+                        fontFamily: "inherit",
+                        background: equipped ? "rgba(201,168,76,0.15)" : "rgba(255,255,255,0.04)",
+                        border: `1px solid ${equipped ? "rgba(201,168,76,0.6)" : "rgba(255,255,255,0.12)"}`,
+                        color: equipped ? "rgba(201,168,76,1)" : "rgba(200,200,200,0.7)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {equipped ? "✓ EQUIPPED" : "EQUIP"}
+                    </button>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -317,7 +328,7 @@ function SoulPage() {
         className="relative min-h-screen pb-28 overflow-y-auto"
         style={{ zIndex: 4 }}
       >
-        <div className="flex flex-col items-center gap-7 px-6 pt-14 pb-4 max-w-xs mx-auto">
+        <div className="flex flex-col items-center gap-7 px-6 pt-[44vh] pb-4 max-w-xs mx-auto">
 
           {/* Aspirant name */}
           <p className="font-display text-2xl text-gold tracking-[0.22em] text-glow-strong">
@@ -411,191 +422,3 @@ function SoulPage() {
     </>
   );
 }
-=======
-  const core = currentCoreInfo(state.totalShards);
-  const rank = computeRank(state.nightmaresPassed, state.workouts.length);
-  const initial = state.profile.name[0]?.toUpperCase() ?? "A";
-  const list = state.memories.filter(m => filter === "All" || m.type === filter);
-  const equippedCount = state.equippedMemoryIds.length;
-
-  // Build nightmare history rows
-  const nmHistory = Array.from({ length: state.nightmaresPassed }, (_, i) => i + 1);
-
-  return (
-    <div className="min-h-screen pb-24 max-w-md mx-auto">
-      <header className="px-5 pt-6 pb-3">
-        <h1 className="font-display text-lg text-gold tracking-[0.2em]">SOUL RECORD</h1>
-        <p className="text-xs text-muted-foreground tracking-wider mt-1">Your nightmare history</p>
-      </header>
-
-      <div className="px-4 space-y-4">
-        {/* Profile */}
-        <div className="text-center pt-3 pb-2">
-          <div
-            className="w-16 h-16 rounded-full mx-auto mb-3 flex items-center justify-center font-display text-xl text-background"
-            style={{ background: "linear-gradient(135deg, #7B5EA7, #8A6A28)" }}
-          >
-            {initial}
-          </div>
-          <p className="font-display text-gold tracking-[0.15em]">{state.profile.name}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">
-            {rank} · {core.name} Core · {state.totalShards.toLocaleString()} shards
-          </p>
-        </div>
-
-        {/* True Name */}
-        {state.trueName && (
-          <div
-            className="border-purple-rune p-4 text-center"
-            style={{ background: "linear-gradient(135deg, rgba(123,94,167,0.18), rgba(201,168,76,0.06))" }}
-          >
-            <p className="text-[10px] tracking-[0.2em] text-purple-bright uppercase mb-2">
-              True Name · Granted by the Nightmare
-            </p>
-            <p className="font-display text-xl tracking-[0.3em]">{state.trueName.name.toUpperCase()}</p>
-            <p className="text-[11px] text-muted-foreground mt-2">{state.trueName.description}</p>
-          </div>
-        )}
-
-        {/* Aspect & Flaw summary */}
-        {state.aspect && (
-          <div className="space-y-2">
-            <div className="bg-surface-2 border-l-2 border-l-gold p-3">
-              <p className="text-[10px] tracking-[0.15em] text-gold uppercase mb-1">Aspect · {state.aspect.name} · {state.aspect.rank}</p>
-              <p className="text-xs text-muted-foreground">{state.aspect.description}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">Triggered by {state.aspect.exercise}</p>
-            </div>
-            {state.flaw && (
-              <div className="bg-surface-2 border-l-2 border-l-destructive p-3">
-                <p className="text-[10px] tracking-[0.15em] text-destructive uppercase mb-1">Flaw · {state.flaw.name}</p>
-                <p className="text-xs text-muted-foreground">{state.flaw.description}</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Sect */}
-        <Link to="/cohorts" className="block bg-surface-2 border-rune p-3.5">
-          <div className="flex justify-between items-center">
-            <div>
-              <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Sect</p>
-              <p className="font-display text-sm mt-1 text-gold">
-                {state.cohort ? state.cohort.name : "Join or forge a Sect"}
-              </p>
-              {state.cohort && (
-                <p className="text-[11px] text-muted-foreground mt-0.5 tracking-[0.2em]">{state.cohort.code}</p>
-              )}
-            </div>
-            <span className="text-gold text-lg">→</span>
-          </div>
-        </Link>
-
-        {/* Memories */}
-        <div>
-          <div className="flex justify-between items-baseline mb-2">
-            <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase">Memories</p>
-            <Link to="/memories" className="text-[11px] text-gold">
-              {state.memories.length} held · {equippedCount} equipped →
-            </Link>
-          </div>
-          <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1">
-            {TYPES.map(t => (
-              <button
-                key={t}
-                onClick={() => setFilter(t)}
-                className={`px-3 py-1 text-[11px] border whitespace-nowrap ${
-                  filter === t ? "bg-gold/15 border-gold text-gold" : "bg-surface-2 border-rune text-muted-foreground"
-                }`}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-          {list.length === 0 ? (
-            <div className="bg-surface-2 border-rune p-5 text-center text-xs text-muted-foreground">
-              The vault is empty. Slay creatures in the Dream Realm.
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              {list.slice(0, 6).map(m => {
-                const equipped = state.equippedMemoryIds.includes(m.id);
-                return (
-                  <div
-                    key={m.id}
-                    className={`bg-surface-2 border p-3 ${equipped ? "border-gold/50" : "border-rune"}`}
-                  >
-                    <div className="text-lg mb-1.5">{TYPE_ICON[m.type]}</div>
-                    <p className={`font-display text-xs mb-1 ${RANK_COLOR[m.rank]}`}>{m.name}</p>
-                    <p className="text-[10px] text-muted-foreground leading-tight">{m.attribute}</p>
-                    {equipped && <p className="text-[9px] text-gold mt-1">✓ equipped</p>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {list.length > 6 && (
-            <Link to="/memories" className="block text-center text-[11px] text-gold mt-2">
-              View all {list.length} memories →
-            </Link>
-          )}
-        </div>
-
-        {/* Nightmare History */}
-        <div>
-          <p className="text-[10px] tracking-[0.2em] text-muted-foreground uppercase mb-2">Nightmare History</p>
-          {nmHistory.map(n => (
-            <div key={n} className="bg-surface-2 border-rune p-3.5 mb-2">
-              <div className="flex justify-between items-center">
-                <div>
-                  <p className="font-display text-sm text-gold">{n}{ordinal(n)} Nightmare</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">PASSED</p>
-                </div>
-                <p className="text-[10px] text-right" style={{ color: "#27AE60" }}>Cleared</p>
-              </div>
-            </div>
-          ))}
-
-          {/* Upcoming locked nightmares */}
-          {CORES.slice(state.nightmaresPassed, state.nightmaresPassed + 2).map((_, i) => {
-            const nmNum = state.nightmaresPassed + i + 1;
-            const needed = NIGHTMARE_UNLOCK_AT[nmNum] ?? 9999;
-            const unlocked = state.workouts.length >= needed;
-            if (unlocked) return null;
-            return (
-              <div key={nmNum} className="bg-surface-2 border-danger-rune p-3.5 mb-2 opacity-60">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <p className="font-display text-sm text-muted-foreground">{nmNum}{ordinal(nmNum)} Nightmare</p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Unlocks at {needed} expeditions ({state.workouts.length}/{needed})
-                    </p>
-                  </div>
-                  <p className="text-[10px] text-right" style={{ color: "#C0392B" }}>Locked</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <details className="pt-2 text-center text-xs text-muted-foreground">
-          <summary className="cursor-pointer">Settings</summary>
-          <button
-            onClick={() => { reset(); navigate({ to: "/" }); }}
-            className="mt-3 text-destructive underline"
-          >
-            Erase all progress
-          </button>
-        </details>
-      </div>
-
-      <BottomNav />
-    </div>
-  );
-}
-
-function ordinal(n: number) {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return s[(v - 20) % 10] || s[v] || s[0];
-}
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a

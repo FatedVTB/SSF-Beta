@@ -1,14 +1,10 @@
-<<<<<<< HEAD
 import { useState } from "react";
-=======
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
-<<<<<<< HEAD
   useLocation,
   HeadContent,
   Scripts,
@@ -129,6 +125,7 @@ const DEV_FIRST_NM_SETS: SetLog[] = MUSCLE_GROUPS.map(muscle => ({
 function DevMenu() {
   const { state, devOverride } = useGame();
   const [open, setOpen] = useState(false);
+  const [expInput, setExpInput] = useState("");
 
   if (state.profile?.name !== "Dev") return null;
 
@@ -141,9 +138,9 @@ function DevMenu() {
     const patches: Parameters<typeof devOverride>[0] = { nightmaresPassed: nm };
 
     // Awakened requires ≥ 10 workouts — pad with empty dev entries
-    if (rank === "Awakened" && state.workouts.length < 10) {
+    if (rank === "Awakened" && state.workouts.length < 5) {
       patches.workouts = [
-        ...Array.from({ length: 10 - state.workouts.length }, (_, i) => ({
+        ...Array.from({ length: 5 - state.workouts.length }, (_, i) => ({
           id: `dev-pad-${i}`,
           date: Date.now() - i * 86400000,
           day: "Full Body",
@@ -166,6 +163,21 @@ function DevMenu() {
 
   function applyCore(name: string) {
     devOverride({ totalShards: CORE_SHARDS[name] ?? 0 });
+  }
+
+  function setExpeditions() {
+    const n = Math.max(0, parseInt(expInput, 10));
+    if (isNaN(n)) return;
+    const real = state.workouts.filter(w => !w.id.startsWith("dev-"));
+    const fakes = Array.from({ length: Math.max(0, n - real.length) }, (_, i) => ({
+      id: `dev-${i}`,
+      date: Date.now() - (real.length + i) * 86400000,
+      day: "Monday",
+      sets: [] as SetLog[],
+      shardsEarned: 0,
+    }));
+    devOverride({ workouts: [...real, ...fakes].slice(0, n) });
+    setExpInput("");
   }
 
   return (
@@ -233,6 +245,29 @@ function DevMenu() {
             </button>
           </div>
 
+          <div className="mt-3">
+            <p className="mb-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+              Expeditions <span className="text-yellow-400/70">({state.workouts.length})</span>
+            </p>
+            <div className="flex gap-1.5">
+              <input
+                type="number"
+                min={0}
+                placeholder="set to…"
+                value={expInput}
+                onChange={e => setExpInput(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && setExpeditions()}
+                className="flex-1 border border-yellow-400/30 bg-surface-3 px-2 py-1.5 text-xs text-foreground"
+              />
+              <button
+                onClick={setExpeditions}
+                className="border border-yellow-400/30 bg-surface-3 px-2.5 py-1.5 text-xs text-yellow-400 hover:bg-yellow-400/10 transition-colors"
+              >
+                SET
+              </button>
+            </div>
+          </div>
+
           <p className="mt-3 text-[8px] leading-relaxed text-muted-foreground opacity-50">
             Core sets total shards to tier threshold. Changes are instant &amp; saved.
           </p>
@@ -249,14 +284,6 @@ function DevMenu() {
   );
 }
 
-=======
-  HeadContent,
-  Scripts,
-} from "@tanstack/react-router";
-
-import appCss from "../styles.css?url";
-
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -364,16 +391,12 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-<<<<<<< HEAD
       <OrbBackground />
       {/* z-index: 1 keeps all page content above the orb layer (z: 0) */}
       <div style={{ position: "relative", zIndex: 1 }}>
         <Outlet />
       </div>
       <DevMenu />
-=======
-      <Outlet />
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
     </QueryClientProvider>
   );
 }

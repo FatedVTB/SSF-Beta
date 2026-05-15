@@ -2,44 +2,36 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useGame } from "@/lib/store";
 import {
-<<<<<<< HEAD
-  MUSCLE_GROUPS, EXERCISES, BODYWEIGHT_EXERCISES, judgeFirstNightmare, computeRank, TRUE_NAMES,
-=======
-  MUSCLE_GROUPS, EXERCISES, judgeFirstNightmare, computeRank, TRUE_NAMES,
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
-  computeBonuses, calcNMPenalty, strongestMuscleFromBaselines,
-  type SetLog, type MuscleGroup, type TrueName,
+  MUSCLE_GROUPS, EXERCISES, BODYWEIGHT_EXERCISES, UNILATERAL_EXERCISES, judgeFirstNightmare, computeRank, TRUE_NAMES,
+  computeBonuses, calcNMPenalty, strongestMuscleFromBaselines, ASPECT_RANK_MULT,
+  type SetLog, type MuscleGroup, type TrueName, type Rank, type Aspect,
 } from "@/lib/game";
-import { getMemoryEffect } from "@/lib/memories";
+import { getMemoryEffect, rollNightmareMemoryDrops, RANK_COLOR } from "@/lib/memories";
+import type { Memory } from "@/lib/memories";
 
 export const Route = createFileRoute("/nightmare")({
   component: Nightmare,
   head: () => ({ meta: [{ title: "Nightmare — Shadow Slave" }] }),
 });
 
-<<<<<<< HEAD
 type Entry = { exercise: string; weight: string; reps: string; addWeight: boolean; extraWeight: string };
-=======
-type Entry = { exercise: string; weight: string; reps: string };
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 
 function Nightmare() {
   const navigate = useNavigate();
-  const { state, completeFirstNightmare, attemptNightmare } = useGame();
+  const { state, completeFirstNightmare, attemptNightmare, addMemories } = useGame();
   const isFirst = !state.firstNightmareSets;
-  const baseSets = state.firstNightmareSets ?? [];
+  const baseSets = state.lastNightmareSets ?? state.firstNightmareSets ?? [];
   const nightmareNumber = state.nightmaresPassed + 1;
 
   const [entries, setEntries] = useState<Record<MuscleGroup, Entry>>(() =>
     Object.fromEntries(MUSCLE_GROUPS.map(m => {
       const prior = baseSets.find(s => s.muscle === m);
-<<<<<<< HEAD
       return [m, { exercise: prior?.exercise ?? EXERCISES[m][0], weight: "", reps: "", addWeight: false, extraWeight: "" }];
-=======
-      return [m, { exercise: prior?.exercise ?? EXERCISES[m][0], weight: "", reps: "" }];
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
     })) as Record<MuscleGroup, Entry>
   );
+  const [nmThreshold] = useState(() => 0.10 + Math.random() * 0.20);
+  const [nightmareDrops, setNightmareDrops] = useState<Memory[]>([]);
+  const [rankUpInfo, setRankUpInfo] = useState<{ newRank: Rank } | null>(null);
   const [firstResult, setFirstResult] = useState<ReturnType<typeof judgeFirstNightmare> | null>(null);
   const [challengeResult, setChallengeResult] = useState<{
     passed: boolean;
@@ -48,15 +40,11 @@ function Nightmare() {
     trueName?: TrueName;
   } | null>(null);
 
-<<<<<<< HEAD
   const bodyWeight = state.profile?.weight ?? 70;
   const allDone = MUSCLE_GROUPS.every(m => {
     const isBW = BODYWEIGHT_EXERCISES.has(entries[m].exercise);
     return isBW ? !!entries[m].reps : (!!entries[m].weight && !!entries[m].reps);
   });
-=======
-  const allDone = MUSCLE_GROUPS.every(m => entries[m].weight && entries[m].reps);
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 
   // Compute bonus context for subsequent NM penalty calc
   const equippedMemories = state.memories.filter(m => state.equippedMemoryIds.includes(m.id));
@@ -65,7 +53,6 @@ function Nightmare() {
   const ctx = computeBonuses(state.flaw ?? null, state.trueName ?? null, memoryEffects, strongest);
 
   function update(m: MuscleGroup, patch: Partial<Entry>) {
-<<<<<<< HEAD
     setEntries(prev => {
       const next = { ...prev[m], ...patch };
       if ("exercise" in patch) {
@@ -87,36 +74,29 @@ function Nightmare() {
         reps: Number(entries[m].reps),
       };
     });
-=======
-    setEntries(prev => ({ ...prev, [m]: { ...prev[m], ...patch } }));
-  }
-
-  function judge() {
-    const sets: SetLog[] = MUSCLE_GROUPS.map(m => ({
-      muscle: m,
-      exercise: entries[m].exercise,
-      weight: Number(entries[m].weight),
-      reps: Number(entries[m].reps),
-    }));
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
 
     if (isFirst) {
       const r = judgeFirstNightmare(sets, state.profile?.name);
+      const drops = rollNightmareMemoryDrops(ctx.memoryRankBoost);
+      setNightmareDrops(drops);
       setFirstResult(r);
       completeFirstNightmare(sets, r.aspect, r.flaw, r.trueName);
+      addMemories(drops);
       return;
     }
 
-    // Compare volume (weight × reps) to first nightmare — both weight AND reps matter
+    // Compare bilateral-equivalent volume so unilateral exercises are fairly weighted
     const improvements = sets.map(s => {
       const prior = baseSets.find(b => b.muscle === s.muscle);
       if (!prior || prior.weight * prior.reps === 0) return 0;
-      const firstVol   = prior.weight * prior.reps;
-      const currentVol = s.weight * s.reps;
+      const priorW   = UNILATERAL_EXERCISES.has(prior.exercise) ? prior.weight * 2 : prior.weight;
+      const currentW = UNILATERAL_EXERCISES.has(s.exercise) ? s.weight * 2 : s.weight;
+      const firstVol   = priorW * prior.reps;
+      const currentVol = currentW * s.reps;
       return (currentVol - firstVol) / firstVol;
     });
     const avg = improvements.reduce((a, b) => a + b, 0) / improvements.length;
-    const passed = avg >= ctx.nmThreshold;
+    const passed = avg >= nmThreshold;
 
     let newTrueName: TrueName | undefined;
     if (passed && Math.random() < 0.30) {
@@ -124,8 +104,32 @@ function Nightmare() {
     }
 
     const penalty = passed ? 0 : calcNMPenalty(state.totalShards, ctx);
-    attemptNightmare(passed, penalty, newTrueName);
+    const drops = passed ? rollNightmareMemoryDrops(ctx.memoryRankBoost) : [];
+    setNightmareDrops(drops);
+
+    if (passed) {
+      const oldRank = computeRank(state.nightmaresPassed, state.workouts.length);
+      const newRank = computeRank(state.nightmaresPassed + 1, state.workouts.length);
+      if (newRank !== oldRank) setRankUpInfo({ newRank });
+    }
+
+    const record = passed
+      ? { nm: nightmareNumber, requiredPct: nmThreshold * 100, achievedPct: avg * 100 }
+      : undefined;
+    attemptNightmare(passed, penalty, record, passed ? sets : undefined, newTrueName);
+    addMemories(drops);
     setChallengeResult({ passed, avgImprovement: avg, penalty, trueName: newTrueName });
+  }
+
+  if (rankUpInfo) {
+    return (
+      <RankUpScreen
+        newRank={rankUpInfo.newRank}
+        aspect={state.aspect}
+        drops={nightmareDrops}
+        onContinue={() => setRankUpInfo(null)}
+      />
+    );
   }
 
   if (firstResult) {
@@ -161,6 +165,8 @@ function Nightmare() {
           <p className="font-display text-gold tracking-widest">{newRank.toUpperCase()}</p>
         </div>
 
+        <MemoryDrops drops={nightmareDrops} />
+
         <button
           onClick={() => navigate({ to: "/" })}
           className="w-full bg-spell text-primary-foreground font-display tracking-widest py-4 rounded-2xl shadow-spell"
@@ -174,7 +180,6 @@ function Nightmare() {
   if (challengeResult) {
     const newRank = computeRank(state.nightmaresPassed, state.workouts.length);
     const pct = (challengeResult.avgImprovement * 100).toFixed(1);
-    const threshold = (ctx.nmThreshold * 100).toFixed(0);
     return (
       <div className="min-h-screen px-6 py-10 max-w-md mx-auto text-center">
         <p className="text-xs uppercase tracking-[0.4em] text-accent mb-3">
@@ -187,7 +192,6 @@ function Nightmare() {
         <div className="bg-surface-2 border-rune p-5 mb-4">
           <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-2">Avg Volume Improvement</p>
           <p className="font-display text-3xl text-gold">{pct}%</p>
-          <p className="text-[11px] text-muted-foreground mt-2">Required: {threshold}%</p>
         </div>
 
         {challengeResult.passed ? (
@@ -212,6 +216,8 @@ function Nightmare() {
           </div>
         )}
 
+        <MemoryDrops drops={nightmareDrops} />
+
         <button
           onClick={() => navigate({ to: "/" })}
           className="w-full bg-gradient-to-br from-gold-dim to-gold text-background font-display tracking-[0.2em] text-sm py-3.5"
@@ -221,8 +227,6 @@ function Nightmare() {
       </div>
     );
   }
-
-  const thresholdPct = (ctx.nmThreshold * 100).toFixed(0);
 
   return (
     <div className="min-h-screen px-5 py-8 max-w-md mx-auto pb-32">
@@ -234,27 +238,27 @@ function Nightmare() {
       <p className="text-center text-xs text-muted-foreground mb-6">
         {isFirst
           ? "Choose an exercise per group. Lift heavy or chase reps — the Spell judges all."
-          : `Beat your first-nightmare volume (weight × reps) by ${thresholdPct}% on average to ascend. Fail and lose 15–45% of your shards.`}
+          : "Beat your first-nightmare volume (weight × reps) by an unknown threshold to ascend. Fail and lose 15–45% of your shards."}
       </p>
 
       <div className="space-y-3">
         {MUSCLE_GROUPS.map(m => {
           const prior = baseSets.find(s => s.muscle === m);
-          const firstVol = prior ? prior.weight * prior.reps : null;
-<<<<<<< HEAD
+          const priorIsUni = prior ? UNILATERAL_EXERCISES.has(prior.exercise) : false;
+          const priorBilateralW = prior ? (priorIsUni ? prior.weight * 2 : prior.weight) : 0;
+          const firstVol = prior ? priorBilateralW * prior.reps : null;
           const isBW = BODYWEIGHT_EXERCISES.has(entries[m].exercise);
+          const isUni = UNILATERAL_EXERCISES.has(entries[m].exercise);
           const effectiveW = isBW
             ? bodyWeight + Number(entries[m].extraWeight || 0)
             : Number(entries[m].weight);
-=======
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
           return (
             <div key={m} className="bg-card border-rune rounded-2xl p-4 shadow-card">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-display text-lg text-glow">{m}</span>
                 {prior && firstVol !== null && (
                   <span className="text-[10px] text-muted-foreground tracking-wider">
-                    1st NM: {prior.weight}kg×{prior.reps} ({firstVol} vol)
+                    Last NM: {prior.weight}kg×{prior.reps}{priorIsUni ? " (uni)" : ""} ({firstVol} bil.vol)
                   </span>
                 )}
               </div>
@@ -263,9 +267,10 @@ function Nightmare() {
                 onChange={e => update(m, { exercise: e.target.value })}
                 className="w-full bg-input border border-border rounded-lg px-3 py-2 text-sm mb-2"
               >
-                {EXERCISES[m].map(ex => <option key={ex} value={ex}>{ex}</option>)}
+                {EXERCISES[m].map(ex => (
+                  <option key={ex} value={ex}>{ex}{UNILATERAL_EXERCISES.has(ex) ? " (single)" : ""}</option>
+                ))}
               </select>
-<<<<<<< HEAD
               {isBW ? (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
@@ -316,42 +321,28 @@ function Nightmare() {
                   />
                 </div>
               )}
-              {prior && entries[m].reps && (isBW || entries[m].weight) && firstVol !== null && (
-                <div className="mt-2 text-[10px] text-muted-foreground">
-                  {(() => {
-                    const currentVol = effectiveW * Number(entries[m].reps);
-=======
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
-                  placeholder="Weight (kg)"
-                  value={entries[m].weight}
-                  onChange={e => update(m, { weight: e.target.value })}
-                  className="bg-input border border-border rounded-lg px-3 py-2 text-sm"
-                />
-                <input
-                  type="number"
-                  placeholder="Reps"
-                  value={entries[m].reps}
-                  onChange={e => update(m, { reps: e.target.value })}
-                  className="bg-input border border-border rounded-lg px-3 py-2 text-sm"
-                />
-              </div>
-              {prior && entries[m].weight && entries[m].reps && firstVol !== null && (
-                <div className="mt-2 text-[10px] text-muted-foreground">
-                  {(() => {
-                    const currentVol = Number(entries[m].weight) * Number(entries[m].reps);
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
-                    const imp = ((currentVol - firstVol) / firstVol * 100).toFixed(1);
-                    const ok = currentVol >= firstVol * (1 + ctx.nmThreshold);
-                    return (
-                      <span className={ok ? "text-green-400" : "text-yellow-500"}>
-                        {imp}% improvement {ok ? "✓" : `(need ${thresholdPct}%)`}
-                      </span>
-                    );
-                  })()}
-                </div>
-              )}
+              {(() => {
+                const bonusKg = ctx.bonusWeightByMuscle[m] ?? 0;
+                return (
+                  <>
+                    {bonusKg > 0 && entries[m].reps && (
+                      <p className="mt-1.5 text-[10px] text-purple-bright">
+                        +{bonusKg}kg/rep × {entries[m].reps} = +{bonusKg * Number(entries[m].reps)} bonus shards
+                      </p>
+                    )}
+                    {prior && entries[m].reps && (isBW || entries[m].weight) && firstVol !== null && (
+                      <div className="mt-1 text-[10px] text-muted-foreground">
+                        {(() => {
+                          const bilateralW = isUni ? effectiveW * 2 : effectiveW;
+                          const currentVol = bilateralW * Number(entries[m].reps);
+                          const imp = ((currentVol - firstVol) / firstVol * 100).toFixed(1);
+                          return <span>{imp}% vs last NM{isUni ? " (bilateral equiv)" : ""}</span>;
+                        })()}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           );
         })}
@@ -360,14 +351,128 @@ function Nightmare() {
       <button
         onClick={judge}
         disabled={!allDone}
-<<<<<<< HEAD
         className="w-full bg-spell text-primary-foreground font-display tracking-widest py-4 rounded-2xl shadow-spell mt-6 disabled:opacity-40 disabled:cursor-not-allowed pulse-nightmare"
-=======
-        className="w-full bg-spell text-primary-foreground font-display tracking-widest py-4 rounded-2xl shadow-spell mt-6 disabled:opacity-40 disabled:cursor-not-allowed pulse-spell"
->>>>>>> 67891d0b27fe2be929d6ffbd7fd1850ebf28d11a
       >
         {isFirst ? "Submit to the Spell" : "Challenge the Nightmare"}
       </button>
+    </div>
+  );
+}
+
+const RANK_UP_DATA: Record<string, { headline: string; sub: string }> = {
+  Awakened:    { headline: "You have Awakened.",                          sub: "The shadow stirs within you. You are no longer merely a dreamer." },
+  Ascended:    { headline: "You have Ascended.",                          sub: "You have surpassed the first veil. The nightmare bends to your will." },
+  Transcended: { headline: "You have Transcended.",                       sub: "Beyond flesh. Beyond fear. Mortal limits are beneath you now." },
+  Supreme:     { headline: "You have attained Supremacy.",                sub: "Supremacy is earned in shadow and iron. None stand above you." },
+  Sacred:      { headline: "You have reached Apotheosis. You are Sacred.", sub: "You have crossed the threshold between mortal and myth." },
+  Divine:      { headline: "You have become Divine.",                     sub: "There are no more veils to pierce. You stand at the apex of all things." },
+};
+
+const RANK_SECONDARY_LABEL: Record<string, string> = {
+  Awakened:    "Aspect forged from your nightmare trial.",
+  Ascended:    "+5% shards on all exercises in your aspect's muscle group.",
+  Transcended: "+8% same muscle group · +3% related muscle groups.",
+  Supreme:     "+12% same muscle group · +5% related muscle groups.",
+  Sacred:      "+15% same muscle group · +8% related muscle groups.",
+  Divine:      "+20% same group · +12% related · +2% all exercises.",
+};
+
+function RankUpScreen({
+  newRank, aspect, drops, onContinue,
+}: {
+  newRank: Rank; aspect: Aspect | null; drops: Memory[]; onContinue: () => void;
+}) {
+  const data = RANK_UP_DATA[newRank] ?? { headline: `You are ${newRank}.`, sub: "" };
+  const mult = aspect ? ASPECT_RANK_MULT[aspect.rank] : null;
+
+  return (
+    <div className="min-h-screen px-6 py-12 max-w-md mx-auto flex flex-col items-center text-center">
+      <p className="text-[10px] uppercase tracking-[0.5em] text-accent mb-6">Rank Attained</p>
+
+      <h1 className="font-display text-3xl text-gold text-glow-strong mb-3 leading-snug">
+        {data.headline}
+      </h1>
+      <p className="text-sm text-muted-foreground mb-10 leading-relaxed max-w-xs">
+        {data.sub}
+      </p>
+
+      {/* Benefits */}
+      <div className="w-full space-y-3 mb-10">
+        {/* Aspect upgrade */}
+        {aspect && (
+          <div className="bg-card border-rune rounded-2xl p-4 text-left shadow-card">
+            <p className="text-[10px] uppercase tracking-widest text-accent mb-1">Aspect Evolved · {aspect.rank}</p>
+            <p className="font-display text-base text-glow">{aspect.name}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{aspect.description}</p>
+            {mult !== null && (
+              <p className="text-[10px] text-accent mt-2 tracking-wide">Power multiplier ×{mult.toFixed(2)}</p>
+            )}
+          </div>
+        )}
+
+        {/* Secondary bonus label */}
+        <div className="bg-surface-2 border-rune rounded-xl p-3.5 text-left">
+          <p className="text-[10px] uppercase tracking-widest text-purple-bright mb-1">Aspect Secondary Bonus</p>
+          <p className="text-[12px] text-foreground">{RANK_SECONDARY_LABEL[newRank] ?? "—"}</p>
+        </div>
+
+        {/* Memory drops */}
+        <div className="bg-surface-2 border-rune rounded-xl p-3.5 text-left">
+          <p className="text-[10px] uppercase tracking-widest text-purple-bright mb-1">Memory Drops</p>
+          <p className="text-[12px] text-foreground">After each nightmare victory: 2× 50% chance · 1× 10% elite (Grand / Legendary)</p>
+        </div>
+
+        {/* True Name */}
+        <div className="bg-surface-2 border-rune rounded-xl p-3.5 text-left">
+          <p className="text-[10px] uppercase tracking-widest text-purple-bright mb-1">True Name</p>
+          <p className="text-[12px] text-foreground">30% chance to receive a new True Name on each nightmare victory</p>
+        </div>
+      </div>
+
+      {/* Memory drops earned this nightmare */}
+      {drops.length > 0 && (
+        <div className="w-full mb-8">
+          <p className="text-[10px] uppercase tracking-[0.3em] text-accent mb-2">Memories Obtained</p>
+          <div className="space-y-2">
+            {drops.map(m => (
+              <div key={m.id} className="bg-card border-rune rounded-xl p-3 flex justify-between items-center shadow-card">
+                <div>
+                  <p className={`font-display text-sm ${RANK_COLOR[m.rank]}`}>{m.name}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{m.attribute}</p>
+                </div>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{m.type}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={onContinue}
+        className="w-full bg-gradient-to-br from-gold-dim to-gold text-background font-display tracking-[0.2em] text-sm py-4 rounded-2xl"
+      >
+        CONTINUE
+      </button>
+    </div>
+  );
+}
+
+function MemoryDrops({ drops }: { drops: Memory[] }) {
+  if (!drops.length) return null;
+  return (
+    <div className="mb-6">
+      <p className="text-[10px] uppercase tracking-[0.3em] text-accent mb-2 text-center">Memories Obtained</p>
+      <div className="space-y-2">
+        {drops.map(m => (
+          <div key={m.id} className="bg-card border-rune rounded-xl p-3 flex justify-between items-center shadow-card">
+            <div>
+              <p className={`font-display text-sm ${RANK_COLOR[m.rank]}`}>{m.name}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{m.attribute}</p>
+            </div>
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{m.type}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
